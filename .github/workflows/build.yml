@@ -5,12 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Unzip if a zip was uploaded
-        run: |
-          shopt -s nullglob
-          zips=(*.zip)
-          if [ ${#zips[@]} -gt 0 ]; then unzip -o "${zips[-1]}"; fi
-      - uses: actions/setup-java@v4
+      - name: Unzip
+        run: unzip -o *.zip
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -19,4 +16,15 @@ jobs:
           gradle-version: '8.7'
       - name: Test pay rules
         run: |
-          javac -d /tmp/t app/src/main/java/com/shiftpay/a
+          D=app/src/main/java
+          D=$D/com/shiftpay/app
+          javac -d /tmp/t \
+            $D/Pay.java \
+            $D/Holidays.java \
+            test/PayTest.java
+          java -cp /tmp/t PayTest
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: '*/build/outputs/apk/debug/*.apk'
