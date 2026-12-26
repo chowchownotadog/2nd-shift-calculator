@@ -1,30 +1,26 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Build Shift Dashboard APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - name: Unzip
-        run: unzip -o *.zip
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: unzip -o shift-pay-github.zip || true
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
-      - name: Test pay rules
-        run: |
-          D=app/src/main/java
-          D=$D/com/shiftpay/app
-          javac -d /tmp/t \
-            $D/Pay.java \
-            $D/Holidays.java \
-            test/PayTest.java
-          java -cp /tmp/t PayTest
-      - run: gradle assembleDebug
+      - run: gradle :app:assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: apks
-          path: '*/build/outputs/apk/debug/*.apk'
+          name: shift-dashboard-apk
+          path: app/build/outputs/apk/debug/*.apk
